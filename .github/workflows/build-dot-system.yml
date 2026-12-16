@@ -50,13 +50,143 @@ jobs:
       - name: Encrypt private full firmware delivery
         run: |
           openssl cms -encrypt -binary -outform DER -aes-256-cbc -stream -in firmware/DOT-OS-M6-v0.4-TESTKEY-UNTESTED.zip -out firmware-private.cms device/fiio/m6/delivery-public.pem
+      - name: Split encrypted firmware for private transfer
+        run: |
+          mkdir -p encrypted-parts
+          split -b 32M -d -a 2 firmware-private.cms encrypted-parts/part-
+          (cd encrypted-parts && sha256sum part-* > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: DOT-M6-encrypted-private-firmware-delivery
-          path: firmware-private.cms
-          compression-level: 0
+          name: DOT-M6-encrypted-part-checksums
+          path: encrypted-parts/SHA256SUMS
           retention-days: 1
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-M6-encrypted-part-00
+          path: encrypted-parts/part-00
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-M6-encrypted-part-01
+          path: encrypted-parts/part-01
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-M6-encrypted-part-02
+          path: encrypted-parts/part-02
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-M6-encrypted-part-03
+          path: encrypted-parts/part-03
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-M6-encrypted-part-04
+          path: encrypted-parts/part-04
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-M6-encrypted-part-05
+          path: encrypted-parts/part-05
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-M6-encrypted-part-06
+          path: encrypted-parts/part-06
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-M6-encrypted-part-07
+          path: encrypted-parts/part-07
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-M6-encrypted-part-08
+          path: encrypted-parts/part-08
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-M6-encrypted-part-09
+          path: encrypted-parts/part-09
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-M6-encrypted-part-10
+          path: encrypted-parts/part-10
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-M6-encrypted-part-11
+          path: encrypted-parts/part-11
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-M6-encrypted-part-12
+          path: encrypted-parts/part-12
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-M6-encrypted-part-13
+          path: encrypted-parts/part-13
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-M6-encrypted-part-14
+          path: encrypted-parts/part-14
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-M6-encrypted-part-15
+          path: encrypted-parts/part-15
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-M6-encrypted-part-16
+          path: encrypted-parts/part-16
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-M6-encrypted-part-17
+          path: encrypted-parts/part-17
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
       - name: Assemble reproducible local build bundle
         run: |
           mkdir -p bundle/tools bundle/device/fiio/m6
