@@ -18,3 +18,6 @@ python3 -m unittest discover -s tests -v
 Source trees are fetched to .sources/ at immutable revisions. The DOT Launcher is a separate native Java APK; see [build instructions](apps/DOTLauncher/README.md). GitHub Actions validates scripts and builds the experimental launcher, not a firmware image.
 
 See [implementation roadmap](docs/ROADMAP.md), [M6 device notes](device/fiio/m6/README.md), [source manifest](sources.lock.json), and [third-party obligations](THIRD_PARTY.md).
+
+## Hardware and Android integration
+The integration workflow fetches the two primary pinned BSP trees and profiles FiiO's official stock OTA. See [integration gate](device/fiio/m6/integration.md). Outputs are inspection reports, not a flashable ROM.
