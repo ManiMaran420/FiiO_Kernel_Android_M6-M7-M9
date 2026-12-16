@@ -40,22 +40,24 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 24 --output ram-dex ram-classes/org/dot/m6/tools/ProcessLimit.class
           (cd ram-dex && jar cf ../dot-process-limit.jar classes.dex)
       - name: Install EXT4 inspection tools
-        run: sudo apt-get update && sudo apt-get install -y e2fsprogs device-tree-compiler
+        run: sudo apt-get update && sudo apt-get install -y e2fsprogs device-tree-compiler signapk
       - name: Download verified M6 firmware
         run: bash tools/fetch_stock.sh stock.zip
       - name: Build and verify 1000 MiB DOT system image
         run: python3 tools/build_dot_system.py stock.zip apps/DOTLauncher/app/build/outputs/apk/debug/app-debug.apk build-dot
+      - name: Package and verify signed full-system recovery OTA
+        run: python3 tools/package_firmware.py stock.zip build-dot firmware
       - name: Assemble reproducible local build bundle
         run: |
           mkdir -p bundle/tools bundle/device/fiio/m6
-          cp tools/fetch_stock.sh tools/reconstruct_stock.py tools/build_dot_system.py tools/ram_profile.py tools/measure_ram.py tools/dot_process_limit.sh bundle/tools/
+          cp tools/fetch_stock.sh tools/reconstruct_stock.py tools/build_dot_system.py tools/ram_profile.py tools/measure_ram.py tools/dot_process_limit.sh tools/package_firmware.py tools/inspect_recovery.py bundle/tools/
           cp dot-process-limit.jar bundle/
           cp device/fiio/m6/stock.lock.json bundle/device/fiio/m6/
           cp apps/DOTLauncher/app/build/outputs/apk/debug/app-debug.apk bundle/DOTLauncher.apk
-          cp build-dot/build-report.json apk-badging.txt docs/BUILD_SYSTEM.md docs/RAM_250.md bundle/
+          cp build-dot/build-report.json apk-badging.txt docs/BUILD_SYSTEM.md docs/RAM_250.md docs/FIRMWARE.md firmware/firmware-report.json bundle/
           (cd bundle && sha256sum DOTLauncher.apk dot-process-limit.jar > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: DOT-OS-M6-v0.3-RAM250-target-NOT-FLASHABLE
+          name: DOT-OS-M6-v0.4-signed-firmware-builder-UNTESTED
           path: bundle/
           if-no-files-found: error
