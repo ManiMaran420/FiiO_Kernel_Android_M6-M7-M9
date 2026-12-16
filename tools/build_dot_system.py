@@ -90,8 +90,27 @@ def build(ota, apk, out):
     candidate = out / "DOT-M6-system.UNTESTED.img"
     if src.stat().st_size != lock["system_image_bytes"]:
         raise ValueError("Unexpected stock partition geometry")
-    run("e2fsck", "-fn", str(src))
+    # Android's legacy image builder leaves inode bitmap padding unset.
+    # Accept only this known legacy-format difference; never repair the stock original.
+    stock_check = subprocess.run(["e2fsck","-fn",str(src)],capture_output=True,text=True)
+    stock_padding = False
+    if stock_check.returncode:
+        lines = [line.strip() for line in stock_check.stdout.splitlines() if line.strip()]
+        expected = "Padding at end of inode bitmap is not set. Fix? no"
+        if stock_check.returncode != 4 or expected not in lines or any(
+            "Fix?" in line and line != expected for line in lines
+        ) or any(not (line.startswith("Pass ") or line == expected or
+                      line == "system: ********** WARNING: Filesystem still has errors **********" or
+                      re.fullmatch(r"system: \d+/\d+ files \([^)]*\), \d+/\d+ blocks",line))
+                 for line in lines):
+            raise ValueError("Unexpected stock filesystem issues: " + stock_check.stdout + stock_check.stderr)
+        stock_padding = True
     shutil.copyfile(src, candidate)
+    if stock_padding:
+        repair = subprocess.run(["e2fsck","-fy",str(candidate)],capture_output=True,text=True)
+        if repair.returncode not in (0,1):
+            raise ValueError("Candidate bitmap padding repair failed: " + repair.stdout + repair.stderr)
+        run("e2fsck","-fn",str(candidate))
     reference_dir, reference_apk = find_reference(src)
     if APP_DIR.rsplit("/", 1)[1] in dict(entries(debug(src, "ls -p /app"))):
         raise ValueError("DOT is already present in input")
@@ -130,7 +149,7 @@ def build(ota, apk, out):
               "stock_system_sha256":digest(src), "candidate_system_sha256":digest(candidate),
               "launcher_sha256":digest(apk), "installed_path":"/system"+APP_PATH,
               "preserved_files":preserved, "stock_component_hashes":report["components"],
-              "filesystem_check":"e2fsck -fn passed", "runtime_test":"not performed",
+              "filesystem_check":"e2fsck -fn passed", "legacy_inode_bitmap_padding_fixed_on_candidate":stock_padding, "runtime_test":"not performed",
               "signing":"no accepted recovery signing key or verified boot authorization established"}
     (out / "build-report.json").write_text(json.dumps(result, indent=2)+"\n")
     return result
