@@ -1,0 +1,23 @@
+name: M6 recovery signature and boot audit
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'tools/inspect_recovery.py'
+      - '.github/workflows/recovery-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tools/fetch_stock.sh stock.zip
+      - run: python3 tools/inspect_recovery.py stock.zip > recovery-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m6-recovery-signature-report
+          path: recovery-report.json
+          if-no-files-found: error
