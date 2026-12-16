@@ -32,7 +32,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch official M6 firmware 1.0.4 for inspection
         run: |
-          curl --fail --location --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 30 --max-time 480 --max-filesize 1073741824 --output stock.zip 'https://m6pack.fiio.net/1.0.3/m6-ota-1.0.4.zip'
+          if ! curl --fail --location --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 30 --max-time 480 --max-filesize 1073741824 --output stock.zip 'https://m6pack.fiio.net/1.0.3/m6-ota-1.0.4.zip'; then
+            rm -f stock.zip
+            # Backup linked directly by FiiO on its official M6 firmware page.
+            curl --fail --location --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 30 --max-time 480 --max-filesize 1073741824 --output stock.zip 'https://drive.usercontent.google.com/download?id=1wepS_qez85dntPc63ASmrezdAtrzVTIg&export=download&confirm=t'
+          fi
+          python3 -c 'import zipfile; assert zipfile.is_zipfile("stock.zip"), "Firmware download is not a ZIP"'
       - name: Profile Android boot and OTA metadata
         run: python3 tools/stock_profile.py stock.zip > stock-profile.json
       - uses: actions/upload-artifact@v4
