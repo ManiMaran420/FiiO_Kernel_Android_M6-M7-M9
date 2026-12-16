@@ -6,6 +6,7 @@ on:
       - 'sources.lock.json'
       - 'tools/audit_bsp.py'
       - 'tools/stock_profile.py'
+      - 'tools/reconstruct_stock.py'
       - 'tools/sync_sources.py'
       - 'tools/inspect_ota.py'
       - '.github/workflows/integration.yml'
@@ -44,4 +45,13 @@ jobs:
         with:
           name: m6-stock-android-profile
           path: stock-profile.json
+          if-no-files-found: error
+      - name: Install image inspection utilities
+        run: sudo apt-get update && sudo apt-get install -y e2fsprogs device-tree-compiler
+      - name: Reconstruct and verify stock system (not flashable)
+        run: python3 tools/reconstruct_stock.py stock.zip stock-extracted > stock-device-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m6-stock-device-report
+          path: stock-device-report.json
           if-no-files-found: error
