@@ -33,6 +33,12 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee apk-badging.txt
           grep -q "package: name='org.dot.m6.launcher'" apk-badging.txt
           grep -q "sdkVersion:'24'" apk-badging.txt
+      - name: Compile optional Android 7 cached-process controller
+        run: |
+          mkdir -p ram-classes ram-dex
+          javac --release 8 -d ram-classes tools/ram/ProcessLimit.java
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 24 --output ram-dex ram-classes/org/dot/m6/tools/ProcessLimit.class
+          (cd ram-dex && jar cf ../dot-process-limit.jar classes.dex)
       - name: Install EXT4 inspection tools
         run: sudo apt-get update && sudo apt-get install -y e2fsprogs device-tree-compiler
       - name: Download verified M6 firmware
@@ -42,13 +48,14 @@ jobs:
       - name: Assemble reproducible local build bundle
         run: |
           mkdir -p bundle/tools bundle/device/fiio/m6
-          cp tools/fetch_stock.sh tools/reconstruct_stock.py tools/build_dot_system.py bundle/tools/
+          cp tools/fetch_stock.sh tools/reconstruct_stock.py tools/build_dot_system.py tools/ram_profile.py tools/measure_ram.py tools/dot_process_limit.sh bundle/tools/
+          cp dot-process-limit.jar bundle/
           cp device/fiio/m6/stock.lock.json bundle/device/fiio/m6/
           cp apps/DOTLauncher/app/build/outputs/apk/debug/app-debug.apk bundle/DOTLauncher.apk
-          cp build-dot/build-report.json apk-badging.txt docs/BUILD_SYSTEM.md bundle/
-          (cd bundle && sha256sum DOTLauncher.apk > SHA256SUMS)
+          cp build-dot/build-report.json apk-badging.txt docs/BUILD_SYSTEM.md docs/RAM_250.md bundle/
+          (cd bundle && sha256sum DOTLauncher.apk dot-process-limit.jar > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: DOT-OS-M6-v0.2-local-build-bundle-NOT-FLASHABLE
+          name: DOT-OS-M6-v0.3-RAM250-target-NOT-FLASHABLE
           path: bundle/
           if-no-files-found: error

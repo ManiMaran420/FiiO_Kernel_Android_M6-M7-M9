@@ -11,6 +11,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 from reconstruct_stock import analyze, digest
+from ram_profile import tune, CHANGES, TARGET_MIB
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_DIR = "/app/DOTLauncher"
@@ -133,9 +134,28 @@ def build(ota, apk, out):
             raise ValueError("APK label mismatch")
         if file_hash(candidate, APP_PATH, tmp / "dump") != digest(apk):
             raise ValueError("Embedded APK mismatch")
+        # Rebuild build.prop with only the exact, verified ART heap-start change.
+        propfile = tmp / "stock.prop"
+        debug(src, "dump /build.prop " + str(propfile))
+        old_prop_hash = digest(propfile)
+        patched = tmp / "dot.prop"
+        patched.write_bytes(tune(propfile.read_bytes().decode("utf-8")).encode("utf-8"))
+        prop_label = get_label(src, "/build.prop", tmp / "prop.label")
+        verify_mode(src, "/build.prop", 0o644)
+        debug(candidate, "rm /build.prop", True)
+        debug(candidate, "write " + str(patched) + " /build.prop", True)
+        for field,value in (("uid","0"),("gid","0"),("mode","0100644")):
+            debug(candidate, "set_inode_field /build.prop " + field + " " + value, True)
+        debug(candidate, "ea_set -f " + str(tmp/"prop.label") + " /build.prop security.selinux", True)
+        verify_mode(candidate,"/build.prop",0o644)
+        if get_label(candidate,"/build.prop",tmp/"new-prop.label") != prop_label or file_hash(candidate,"/build.prop",tmp/"dump") != digest(patched):
+            raise ValueError("RAM profile failed read-back")
+        new_prop_hash = digest(patched)
+        app_inventory = {}
+        for folder in ("/app","/priv-app"):
+            app_inventory[folder] = [name for name,mode in entries(debug(src,"ls -p "+folder))]
         preserved = {}
-        # The only filesystem writes are creation of a new app directory and APK.
-        for path in ["/build.prop", "/framework/framework.jar", "/framework/services.jar"] + [p.removeprefix("/system") for p in lock["hardware_hal_paths"]]:
+        for path in ["/framework/framework.jar", "/framework/services.jar"] + [p.removeprefix("/system") for p in lock["hardware_hal_paths"]]:
             old = file_hash(src, path, tmp / "dump")
             new = file_hash(candidate, path, tmp / "dump")
             if old != new:
@@ -148,7 +168,9 @@ def build(ota, apk, out):
               "stock_ota_sha256":digest(ota), "system_image_bytes":candidate.stat().st_size,
               "stock_system_sha256":digest(src), "candidate_system_sha256":digest(candidate),
               "launcher_sha256":digest(apk), "installed_path":"/system"+APP_PATH,
-              "preserved_files":preserved, "stock_component_hashes":report["components"],
+              "ram_target_mib":TARGET_MIB, "ram_target_verified":False, "ram_property_changes":CHANGES,
+              "stock_build_prop_sha256":old_prop_hash, "candidate_build_prop_sha256":new_prop_hash,
+              "stock_application_inventory":app_inventory, "preserved_files":preserved, "stock_component_hashes":report["components"],
               "filesystem_check":"e2fsck -fn passed", "legacy_inode_bitmap_padding_fixed_on_candidate":stock_padding, "runtime_test":"not performed",
               "signing":"no accepted recovery signing key or verified boot authorization established"}
     (out / "build-report.json").write_text(json.dumps(result, indent=2)+"\n")
