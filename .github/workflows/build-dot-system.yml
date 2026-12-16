@@ -1,0 +1,54 @@
+name: Build DOT OS stock-derived system
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  system:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests -v
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Compile DOT Launcher
+        working-directory: apps/DOTLauncher
+        run: gradle --no-daemon assembleDebug
+      - name: Verify APK signature and target
+        run: |
+          APK=apps/DOTLauncher/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --min-sdk-version 24 "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee apk-badging.txt
+          grep -q "package: name='org.dot.m6.launcher'" apk-badging.txt
+          grep -q "sdkVersion:'24'" apk-badging.txt
+      - name: Install EXT4 inspection tools
+        run: sudo apt-get update && sudo apt-get install -y e2fsprogs device-tree-compiler
+      - name: Download verified M6 firmware
+        run: bash tools/fetch_stock.sh stock.zip
+      - name: Build and verify 1000 MiB DOT system image
+        run: python3 tools/build_dot_system.py stock.zip apps/DOTLauncher/app/build/outputs/apk/debug/app-debug.apk build-dot
+      - name: Assemble reproducible local build bundle
+        run: |
+          mkdir -p bundle/tools bundle/device/fiio/m6
+          cp tools/fetch_stock.sh tools/reconstruct_stock.py tools/build_dot_system.py bundle/tools/
+          cp device/fiio/m6/stock.lock.json bundle/device/fiio/m6/
+          cp apps/DOTLauncher/app/build/outputs/apk/debug/app-debug.apk bundle/DOTLauncher.apk
+          cp build-dot/build-report.json apk-badging.txt docs/BUILD_SYSTEM.md bundle/
+          (cd bundle && sha256sum DOTLauncher.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOT-OS-M6-v0.2-local-build-bundle-NOT-FLASHABLE
+          path: bundle/
+          if-no-files-found: error
