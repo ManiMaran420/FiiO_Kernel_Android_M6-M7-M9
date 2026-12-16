@@ -1,0 +1,20 @@
+# DOT OS — FiiO M6
+Audio-first custom Android development for Exynos 7270, 768 MB RAM and 4 GB flash. No memory upgrade required.
+
+**Status: development bootstrap, not flashable firmware.** First preserve the working stock Android 7.0 / FW 1.0.4 kernel, DTB, bootloader and audio HAL, build the native launcher, and measure performance. Android 8.1+ is a separate experimental port. Never flash Gear S3 or Exynos 7872 binaries onto the M6.
+
+The original kernel remains in [archive/original-fiio-kernel](https://github.com/ManiMaran420/FiiO_Kernel_Android_M6-M7-M9/tree/archive/original-fiio-kernel).
+
+## Build and inspect (Linux / WSL)
+```sh
+python3 tools/sync_sources.py --list
+python3 tools/sync_sources.py --only exynos7270-android
+python3 tools/sync_sources.py
+python3 tools/inspect_ota.py /path/to/m6-ota-1.0.4.zip > ota-inventory.json
+bash tools/collect_m6.sh > m6-diagnostics.txt
+python3 -m unittest discover -s tests -v
+```
+
+Source trees are fetched to .sources/ at immutable revisions. The DOT Launcher is a separate native Java APK; see [build instructions](apps/DOTLauncher/README.md). GitHub Actions validates scripts and builds the experimental launcher, not a firmware image.
+
+See [implementation roadmap](docs/ROADMAP.md), [M6 device notes](device/fiio/m6/README.md), [source manifest](sources.lock.json), and [third-party obligations](THIRD_PARTY.md).

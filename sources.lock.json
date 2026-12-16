@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "id": "fiio-reference",
+      "url": "https://github.com/FiiOapp/FiiO_Kernel_Android_M6-M7-M9.git",
+      "commit": "b63b3bcfd44263d54104c97538ecf2a14b3382a8",
+      "role": "Incomplete published FiiO kernel; reference only"
+    },
+    {
+      "id": "exynos7270-android",
+      "url": "https://github.com/sofwerx/AW-exynos7270-kernel.git",
+      "commit": "0842d3d8f4b4f33839e58de23a8ecdc117641abd",
+      "role": "Linux 3.18.14 Exynos 7270 Gear Android BSP"
+    },
+    {
+      "id": "exynos7270-tizen",
+      "url": "https://github.com/pr0f35510n4l/exynos7270.git",
+      "commit": "b12ea3cf7f04d4c2ee2cb6db11c778e1ed84014c",
+      "role": "Additional SoC reference"
+    },
+    {
+      "id": "gabagool-m6",
+      "url": "https://github.com/ruslan-k/gabagoolOS.git",
+      "commit": "251b9a16ceb3a4476067b0f4ecbe912d54f6b802",
+      "role": "M6 display, ALSA and radio integration reference"
+    }
+  ]
+}

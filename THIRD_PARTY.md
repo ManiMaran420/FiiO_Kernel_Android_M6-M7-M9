@@ -1,0 +1,2 @@
+# Provenance and licensing
+Source checkouts remain separate with their original licenses, copyright notices and history. DOT OS does not claim ownership of FiiO, Samsung or GabagoolOS source. Verify per-file Linux GPL obligations and component-specific terms before redistribution. GabagoolOS includes separately licensed LVGL; its noncommercial BTstack-linked backend must not be redistributed as GPL-compatible. Obtain proprietary FiiO firmware and libraries from a lawful local copy; do not commit them. The DOT bootstrap and launcher are newly authored code.

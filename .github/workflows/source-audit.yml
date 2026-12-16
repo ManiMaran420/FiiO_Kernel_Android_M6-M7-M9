@@ -1,0 +1,24 @@
+name: Fetch pinned reference sources
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Reference tree to fetch (no compilation)
+        type: choice
+        options:
+          - exynos7270-android
+          - fiio-reference
+          - exynos7270-tizen
+          - gabagool-m6
+        default: exynos7270-android
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/sync_sources.py --only "$SOURCE_ID"
+        env:
+          SOURCE_ID: ${{ inputs.source }}
+      - run: du -sh .sources/*
