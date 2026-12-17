@@ -12,6 +12,8 @@ python3 tools/sync_sources.py --only exynos7270-android
 python3 tools/sync_sources.py
 python3 tools/inspect_ota.py /path/to/m6-ota-1.0.4.zip > ota-inventory.json
 bash tools/collect_m6.sh > m6-diagnostics.txt
+# For private, detailed audio/app diagnostics only:
+# bash tools/collect_m6.sh --full > m6-private-diagnostics.txt
 python3 -m unittest discover -s tests -v
 ```
 
