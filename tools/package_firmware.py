@@ -27,7 +27,9 @@ def transfer(size):
     n=size//BLOCK
     return "4\n"+str(n)+"\n0\n0\n"+"".join("new 2,%d,%d\n"%(a,min(a+8192,n)) for a in range(0,n,8192))
 
-def package(ota,build,out):
+def package(ota,build,out,*,allow_insecure_test_key=False):
+    if not allow_insecure_test_key:
+        raise PermissionError("Stock-compatible OTA uses a public test key; explicit experimental opt-in required")
     if digest(ota)!=EXPECTED: raise ValueError("Wrong firmware")
     report=json.loads((build/"build-report.json").read_text())
     image=build/"DOT-M6-system.UNTESTED.img"
@@ -90,4 +92,7 @@ def package(ota,build,out):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("ota",type=Path);p.add_argument("build",type=Path);p.add_argument("output",type=Path)
-    a=p.parse_args();print(json.dumps(package(a.ota,a.build,a.output),indent=2))
+    p.add_argument("--allow-insecure-test-key", action="store_true", help="Explicit experimental opt-in; never production signing")
+    a=p.parse_args()
+    if not a.allow_insecure_test_key: p.error("Public stock-compatible test key requires --allow-insecure-test-key")
+    print(json.dumps(package(a.ota,a.build,a.output,allow_insecure_test_key=a.allow_insecure_test_key),indent=2))

@@ -3,6 +3,11 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
+    inputs:
+      allow_testkey:
+        description: Explicitly build an experimental OTA using the insecure public AOSP test key
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -45,8 +50,9 @@ jobs:
         run: bash tools/fetch_stock.sh stock.zip
       - name: Build and verify 1000 MiB DOT system image
         run: python3 tools/build_dot_system.py stock.zip apps/DOTLauncher/app/build/outputs/apk/debug/app-debug.apk build-dot
-      - name: Package and verify signed full-system recovery OTA
-        run: python3 tools/package_firmware.py stock.zip build-dot firmware
+      - name: Package experimental test-key OTA (explicit opt-in only)
+        if: github.event_name == 'workflow_dispatch' && inputs.allow_testkey
+        run: python3 tools/package_firmware.py stock.zip build-dot firmware --allow-insecure-test-key
       - name: Assemble reproducible local build bundle
         run: |
           mkdir -p bundle/tools bundle/device/fiio/m6
@@ -54,10 +60,11 @@ jobs:
           cp dot-process-limit.jar bundle/
           cp device/fiio/m6/stock.lock.json bundle/device/fiio/m6/
           cp apps/DOTLauncher/app/build/outputs/apk/debug/app-debug.apk bundle/DOTLauncher.apk
-          cp build-dot/build-report.json apk-badging.txt docs/BUILD_SYSTEM.md docs/RAM_250.md docs/FIRMWARE.md firmware/firmware-report.json bundle/
+          cp build-dot/build-report.json apk-badging.txt docs/BUILD_SYSTEM.md docs/RAM_250.md docs/FIRMWARE.md bundle/
+          if [ -f firmware/firmware-report.json ]; then cp firmware/firmware-report.json bundle/; fi
           (cd bundle && sha256sum DOTLauncher.apk dot-process-limit.jar > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: DOT-OS-M6-v0.4-signed-firmware-builder-UNTESTED
+          name: DOT-OS-M6-v0.4-recovery-builder-UNTESTED
           path: bundle/
           if-no-files-found: error
